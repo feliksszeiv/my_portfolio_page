@@ -975,6 +975,15 @@ button {
   animation: pulse 1.6s ease-in-out infinite;
   color: var(--violet-soft);
 }
+.music__hint {
+  padding-right: 4px;
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--violet-soft);
+}
 .music__more {
   width: 26px;
   height: 46px;

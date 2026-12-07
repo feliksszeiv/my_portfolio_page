@@ -171,35 +171,60 @@ export class MusicEngine {
       });
     });
 
+    // Dark, soft echo so the melody sits inside the pad instead of on top of it
     const delay = ctx.createDelay(2);
     const feedback = ctx.createGain();
-    delay.delayTime.value = 0.55;
-    feedback.gain.value = 0.55;
-    delay.connect(feedback).connect(delay);
-    delay.connect(out);
+    const echoTone = ctx.createBiquadFilter();
+    delay.delayTime.value = 0.7;
+    feedback.gain.value = 0.45;
+    echoTone.type = 'lowpass';
+    echoTone.frequency.value = 1100;
+    delay.connect(echoTone).connect(feedback).connect(delay);
+    echoTone.connect(out);
+
+    const melodyTone = ctx.createBiquadFilter();
+    melodyTone.type = 'lowpass';
+    melodyTone.frequency.value = 1400;
+    melodyTone.connect(out);
+    melodyTone.connect(delay);
 
     oscillators.forEach((o) => o.start());
 
-    const ring = () => {
-      const t = ctx.currentTime;
+    // Slow, wandering melody: random walk over the scale, uneven timing, rests and the occasional two-note chord
+    let step = Math.floor(p.bells.length / 2);
+    const note = (index: number, when: number, level: number) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
+      const pan = ctx.createStereoPanner();
+      const octave = Math.random() < 0.3 ? 1 : 0.5;
       osc.type = 'sine';
-      osc.frequency.value = p.bells[Math.floor(Math.random() * p.bells.length)];
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.16, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + 3.2);
-      osc.connect(g);
-      g.connect(out);
-      g.connect(delay);
-      osc.start(t);
-      osc.stop(t + 3.4);
+      osc.frequency.value = p.bells[Math.max(0, Math.min(p.bells.length - 1, index))] * octave;
+      pan.pan.value = Math.random() * 1.2 - 0.6;
+      const attack = 0.9 + Math.random() * 0.9;
+      const release = 4 + Math.random() * 3;
+      g.gain.setValueAtTime(0, when);
+      g.gain.linearRampToValueAtTime(level, when + attack);
+      g.gain.exponentialRampToValueAtTime(0.0005, when + attack + release);
+      osc.connect(g).connect(pan).connect(melodyTone);
+      osc.start(when);
+      osc.stop(when + attack + release + 0.1);
     };
-    const timer = window.setInterval(() => Math.random() < 0.8 && ring(), p.bellEveryMs);
 
+    let timer = 0;
+    const next = () => {
+      if (Math.random() > 0.25) {
+        step += Math.floor(Math.random() * 5) - 2;
+        step = Math.max(0, Math.min(p.bells.length - 1, step));
+        const t = ctx.currentTime + 0.05;
+        note(step, t, 0.05);
+        if (Math.random() < 0.25) note(step + 2, t + 0.4, 0.035);
+      }
+      timer = window.setTimeout(next, p.bellEveryMs * (0.6 + Math.random() * 1.8));
+    };
+    timer = window.setTimeout(next, 1500);
     return {
       stop: () => {
-        window.clearInterval(timer);
+        window.clearTimeout(timer);
         const t = ctx.currentTime;
         out.gain.cancelScheduledValues(t);
         out.gain.setTargetAtTime(0, t, 0.25);

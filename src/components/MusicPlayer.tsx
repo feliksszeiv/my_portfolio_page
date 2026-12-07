@@ -14,6 +14,7 @@ export default function MusicPlayer() {
   const music = useMusic();
   const [open, setOpen] = useState(false);
   const silent = music.muted || !music.started;
+  const waiting = !music.started && !music.muted;
   const label = !music.started ? 'Start music' : music.muted ? 'Unmute music' : 'Mute music';
 
   return (
@@ -25,14 +26,15 @@ export default function MusicPlayer() {
       <div className="music__bar">
         <button
           type="button"
-          className={`music__icon ${!silent ? 'music__icon--on' : ''} ${!music.started && !music.muted ? 'music__icon--hint' : ''}`}
+          className={`music__icon ${!silent ? 'music__icon--on' : ''} ${waiting ? 'music__icon--hint' : ''}`}
           onClick={music.toggleMute}
           aria-label={label}
           aria-pressed={!silent}
           title={label}
         >
-          <NoteIcon muted={silent} />
+          <NoteIcon muted={music.muted} />
         </button>
+        {waiting && <span className="music__hint">Click for music</span>}
         <button
           type="button"
           className="music__more"

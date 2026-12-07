@@ -34,6 +34,7 @@ export function useMusic() {
   const [started, setStarted] = useState(false);
   const [silentByScroll, setSilentByScroll] = useState(false);
   const fade = useRef(1);
+  const starting = useRef(false);
   const latest = useRef({ muted: saved.muted, volume: saved.volume, trackIndex });
 
   useEffect(() => {
@@ -62,10 +63,13 @@ export function useMusic() {
     if (started) return;
     const unlock = (e: Event) => {
       if ((e.target as Element | null)?.closest?.('[data-music-widget]')) return;
-      if (latest.current.muted) return;
-      void start(latest.current.trackIndex);
+      if (latest.current.muted || starting.current) return;
+      starting.current = true;
+      void start(latest.current.trackIndex).finally(() => {
+        starting.current = false;
+      });
     };
-    const events = ['pointerdown', 'keydown', 'touchend'] as const;
+    const events = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
     events.forEach((n) => window.addEventListener(n, unlock));
     return () => events.forEach((n) => window.removeEventListener(n, unlock));
   }, [started, start]);
